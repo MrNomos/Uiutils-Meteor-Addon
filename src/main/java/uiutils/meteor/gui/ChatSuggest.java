@@ -1,6 +1,5 @@
 package uiutils.meteor.gui;
 
-import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.suggestion.Suggestion;
 import meteordevelopment.meteorclient.MeteorClient;
@@ -9,6 +8,7 @@ import meteordevelopment.meteorclient.systems.config.Config;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.commands.SuggestionBox;
 
 import java.util.List;
 
@@ -32,28 +32,28 @@ public final class ChatSuggest {
             ClientPacketListener connection = mc.getConnection();
             String prefix = prefix();
 
-            CommandDispatcher dispatcher;
+            SuggestionBox box;
             String command;
 
             if (!prefix.isEmpty() && text.startsWith(prefix)) {
-                dispatcher = Commands.DISPATCHER;
+                box = Commands.SUGGESTION_BOX;
                 command = text.substring(prefix.length());
             } else if (connection != null && text.startsWith("/")) {
-                dispatcher = connection.getCommands();
+                box = connection.commandSuggestions();
                 command = text.substring(1);
             } else {
                 Panel.showSuggestions(text, List.of());
                 return;
             }
 
-            if (connection == null || dispatcher == null) {
+            if (connection == null || box == null) {
                 Panel.showSuggestions(text, List.of());
                 return;
             }
 
-            ParseResults parse = dispatcher.parse(command, connection.getSuggestionsProvider());
+            ParseResults parse = box.parse(command, connection.getSuggestionsProvider()).parseResults();
 
-            dispatcher.getCompletionSuggestions(parse, command.length())
+            Commands.DISPATCHER.getCompletionSuggestions(parse, command.length())
                 .thenAccept(suggestions -> mc.execute(() -> {
                     try {
                         Panel.showSuggestions(text, ((com.mojang.brigadier.suggestion.Suggestions) suggestions).getList());
